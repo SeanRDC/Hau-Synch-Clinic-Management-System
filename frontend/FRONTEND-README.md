@@ -280,7 +280,7 @@ The clinic lends numbered kits to organizations for their activities. Kits draw 
 `src/live` keeps one WebSocket open to `/api/v1/ws` while someone is signed in.
 
 - Each event marks the matching cached data as stale (`liveQueries.ts`), and TanStack Query refetches what is on screen.
-- A ping every ten seconds measures the round trip shown as "Clinic server connected · 3 ms".
+- The top bar shows nothing while the connection is up. A dot appears while it is connecting (amber) or lost (red), with the details on hover.
 - A dropped connection is retried with a growing delay. After it returns, everything on screen is refetched, because events sent in the meantime are lost.
 
 ## Sessions and Permissions
