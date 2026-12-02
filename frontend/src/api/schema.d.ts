@@ -1454,6 +1454,76 @@ export interface components {
              */
             expires_at: string;
         };
+        /**
+         * MedicalExam
+         * @description The baseline examination on the clinic's medical record forms.
+         *
+         *     FM-SSA-MDS-8008 (learners) asks for the physical examination and the past and family
+         *     medical history; FM-SSA-MDS-8018 (employees) for the physical examination, the OB-GYN
+         *     history, remarks and recommendations. A yes/no question left unanswered is None.
+         */
+        MedicalExam: {
+            /** Examined On */
+            examined_on?: string | null;
+            /** Examined By */
+            examined_by?: string | null;
+            /** Height Cm */
+            height_cm?: number | null;
+            /** Weight Kg */
+            weight_kg?: number | null;
+            /** Temperature C */
+            temperature_c?: number | null;
+            /** Heent */
+            heent?: string | null;
+            /** Neck */
+            neck?: string | null;
+            /** Lungs */
+            lungs?: string | null;
+            /** Abdomen */
+            abdomen?: string | null;
+            /** Extremities */
+            extremities?: string | null;
+            /** Skin */
+            skin?: string | null;
+            /** Other Findings */
+            other_findings?: string | null;
+            /** Previous Hospitalization */
+            previous_hospitalization?: boolean | null;
+            /** Hospitalization Details */
+            hospitalization_details?: string | null;
+            /** Has Allergies */
+            has_allergies?: boolean | null;
+            /** Asthma */
+            asthma?: boolean | null;
+            /** Diabetes */
+            diabetes?: boolean | null;
+            /** Hypertension */
+            hypertension?: boolean | null;
+            /** Heart Disease */
+            heart_disease?: boolean | null;
+            /** Bone Fracture */
+            bone_fracture?: boolean | null;
+            /** Surgical Procedure */
+            surgical_procedure?: boolean | null;
+            /** Convulsion Seizure */
+            convulsion_seizure?: boolean | null;
+            /** Other Systemic Disease */
+            other_systemic_disease?: boolean | null;
+            /** Systemic Disease Diagnosis */
+            systemic_disease_diagnosis?: string | null;
+            /** Family Diabetes */
+            family_diabetes?: boolean | null;
+            /** Family Hypertension */
+            family_hypertension?: boolean | null;
+            /** Family Others */
+            family_others?: string | null;
+            /** Obgyn History */
+            obgyn_history?: string | null;
+            /** Remarks */
+            remarks?: string | null;
+            /** Recommendations */
+            recommendations?: string | null;
+        };
         /** MedicineCreate */
         MedicineCreate: {
             /** Name */
@@ -1917,6 +1987,14 @@ export interface components {
             email?: string | null;
             /** Address */
             address?: string | null;
+            /** Civil Status */
+            civil_status?: string | null;
+            /** Nationality */
+            nationality?: string | null;
+            /** Religion */
+            religion?: string | null;
+            /** Nature Of Work */
+            nature_of_work?: string | null;
             /** Guardian Name */
             guardian_name?: string | null;
             /** Guardian Relationship */
@@ -1937,6 +2015,7 @@ export interface components {
             medical_history?: string | null;
             /** Notes */
             notes?: string | null;
+            medical_exam?: components["schemas"]["MedicalExam"] | null;
             patient_type: components["schemas"]["PatientType"];
             /** Id Number */
             id_number?: string | null;
@@ -1997,6 +2076,14 @@ export interface components {
             email: string | null;
             /** Address */
             address: string | null;
+            /** Civil Status */
+            civil_status: string | null;
+            /** Nationality */
+            nationality: string | null;
+            /** Religion */
+            religion: string | null;
+            /** Nature Of Work */
+            nature_of_work: string | null;
             /** Guardian Name */
             guardian_name: string | null;
             /** Guardian Relationship */
@@ -2009,6 +2096,7 @@ export interface components {
             medical_history: string | null;
             /** Notes */
             notes: string | null;
+            medical_exam: components["schemas"]["MedicalExam"] | null;
             /** Consent On File */
             consent_on_file: boolean;
             /**
@@ -2073,6 +2161,14 @@ export interface components {
             email: string | null;
             /** Address */
             address: string | null;
+            /** Civil Status */
+            civil_status: string | null;
+            /** Nationality */
+            nationality: string | null;
+            /** Religion */
+            religion: string | null;
+            /** Nature Of Work */
+            nature_of_work: string | null;
             /** Guardian Name */
             guardian_name: string | null;
             /** Guardian Relationship */
@@ -2085,6 +2181,7 @@ export interface components {
             medical_history: string | null;
             /** Notes */
             notes: string | null;
+            medical_exam: components["schemas"]["MedicalExam"] | null;
             /** Consent On File */
             consent_on_file: boolean;
             /**
@@ -2153,6 +2250,14 @@ export interface components {
             email?: string | null;
             /** Address */
             address?: string | null;
+            /** Civil Status */
+            civil_status?: string | null;
+            /** Nationality */
+            nationality?: string | null;
+            /** Religion */
+            religion?: string | null;
+            /** Nature Of Work */
+            nature_of_work?: string | null;
             /** Guardian Name */
             guardian_name?: string | null;
             /** Guardian Relationship */
@@ -2173,6 +2278,7 @@ export interface components {
             medical_history?: string | null;
             /** Notes */
             notes?: string | null;
+            medical_exam?: components["schemas"]["MedicalExam"] | null;
             patient_type?: components["schemas"]["PatientType"] | null;
             /** Id Number */
             id_number?: string | null;
@@ -2507,6 +2613,20 @@ export interface components {
             /** Completed At */
             completed_at: string | null;
             patient: components["schemas"]["PatientSummary"];
+            /** Temperature C */
+            temperature_c: number | null;
+            /** Bp Systolic */
+            bp_systolic: number | null;
+            /** Bp Diastolic */
+            bp_diastolic: number | null;
+            /** Pulse Rate */
+            pulse_rate: number | null;
+            /** Respiratory Rate */
+            respiratory_rate: number | null;
+            /** Oxygen Saturation */
+            oxygen_saturation: number | null;
+            /** Consultation Notes */
+            consultation_notes: string | null;
             /** Assessment */
             assessment: string | null;
             /** Treatment */
@@ -2565,6 +2685,20 @@ export interface components {
             /** Completed At */
             completed_at: string | null;
             patient: components["schemas"]["PatientSummary"];
+            /** Temperature C */
+            temperature_c: number | null;
+            /** Bp Systolic */
+            bp_systolic: number | null;
+            /** Bp Diastolic */
+            bp_diastolic: number | null;
+            /** Pulse Rate */
+            pulse_rate: number | null;
+            /** Respiratory Rate */
+            respiratory_rate: number | null;
+            /** Oxygen Saturation */
+            oxygen_saturation: number | null;
+            /** Consultation Notes */
+            consultation_notes: string | null;
             /** Assessment */
             assessment: string | null;
             /** Treatment */
@@ -2579,18 +2713,6 @@ export interface components {
             medicines: components["schemas"]["VisitMedicineOut"][];
             /** Appointment Id */
             appointment_id: number | null;
-            /** Temperature C */
-            temperature_c: number | null;
-            /** Bp Systolic */
-            bp_systolic: number | null;
-            /** Bp Diastolic */
-            bp_diastolic: number | null;
-            /** Pulse Rate */
-            pulse_rate: number | null;
-            /** Respiratory Rate */
-            respiratory_rate: number | null;
-            /** Oxygen Saturation */
-            oxygen_saturation: number | null;
             /** Weight Kg */
             weight_kg: number | null;
             /** Height Cm */
@@ -2603,8 +2725,6 @@ export interface components {
             referred: boolean;
             /** Referral Details */
             referral_details: string | null;
-            /** Consultation Notes */
-            consultation_notes: string | null;
             /** Medication Details */
             medication_details: string | null;
             /** Cancelled Reason */

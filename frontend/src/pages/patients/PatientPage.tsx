@@ -1,4 +1,10 @@
-import { ArrowLeftIcon, CalendarPlusIcon, ClipboardPlusIcon, PencilIcon } from 'lucide-react'
+import {
+  ArrowLeftIcon,
+  CalendarPlusIcon,
+  ClipboardPlusIcon,
+  PencilIcon,
+  PrinterIcon,
+} from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 
@@ -22,6 +28,7 @@ import { humanize, parseDay } from '@/lib/format'
 import { describePatient } from '@/lib/visitState'
 import { ArchiveControl } from '@/pages/patients/ArchiveControl'
 import { Attachments } from '@/pages/patients/Attachments'
+import { MedicalExamCard } from '@/pages/patients/MedicalExamCard'
 import { usePatient } from '@/pages/patients/usePatients'
 import { VisitHistory } from '@/pages/patients/VisitHistory'
 
@@ -71,11 +78,19 @@ function Details({ patient }: { patient: Patient }) {
               <Detail label={isStudent ? 'School or department' : 'Department or office'}>
                 {patient.department}
               </Detail>
-              <Detail label={isStudent ? 'Program and year' : 'Position'}>
+              <Detail label={isStudent ? 'Grade/year and section' : 'Position'}>
                 {patient.program_or_position}
               </Detail>
             </>
           )}
+          {patient.patient_type === 'employee' ? (
+            <>
+              <Detail label="Nature of work">{patient.nature_of_work}</Detail>
+              <Detail label="Civil status">{patient.civil_status}</Detail>
+              <Detail label="Nationality">{patient.nationality}</Detail>
+              <Detail label="Religion">{patient.religion}</Detail>
+            </>
+          ) : null}
           <Detail label="Contact number">{patient.contact_number}</Detail>
           <Detail label="Email">{patient.email}</Detail>
           <div className="col-span-2">
@@ -96,8 +111,12 @@ function Details({ patient }: { patient: Patient }) {
         <SectionCard title="Medical information">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 p-4">
             <Detail label="Blood type">{patient.blood_type}</Detail>
-            <Detail label="Privacy consent">
-              {patient.consent_on_file ? 'Signed form on file' : 'Not on file'}
+            <Detail label="Privacy notice">
+              {patient.consent_on_file
+                ? patient.patient_type === 'other'
+                  ? 'Signed form on file'
+                  : 'Read and acknowledged'
+                : 'Not acknowledged'}
             </Detail>
             <div className="col-span-2">
               <Detail label="Medical history">{patient.medical_history}</Detail>
@@ -181,6 +200,15 @@ export function PatientPage() {
           />
           <div className="flex flex-wrap items-center justify-end gap-2">
             {allowed('patients:archive') ? <ArchiveControl patient={patient} /> : null}
+            {patient.patient_type === 'other' ? null : (
+              // The paper medical record (8008 or 8018), opened on its own to print.
+              <Button asChild variant="outline">
+                <Link to={`/print/patients/${patient.id}`} target="_blank" rel="noopener">
+                  <PrinterIcon data-icon="inline-start" />
+                  Print form
+                </Link>
+              </Button>
+            )}
             {allowed('patients:write') ? (
               <Button asChild variant="outline">
                 <Link to={`/patients/${patient.id}/edit`}>
@@ -211,6 +239,7 @@ export function PatientPage() {
 
       <PatientAlertsBox alerts={patient} />
       <Details patient={patient} />
+      <MedicalExamCard patient={patient} />
       {allowed('visits:read') ? <VisitHistory patientId={patient.id} /> : null}
       {allowed('attachments:read') ? <Attachments patientId={patient.id} /> : null}
     </div>

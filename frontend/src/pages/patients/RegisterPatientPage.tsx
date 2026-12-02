@@ -22,6 +22,7 @@ export function RegisterPatientPage() {
         <PatientForm
           initialValues={initialValues}
           submitLabel="Register patient"
+          requirePrivacyNotice
           savingLabel="Registering…"
           isSaving={register.isPending}
           error={register.error}

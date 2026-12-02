@@ -184,3 +184,67 @@ def test_restore_clears_who_archived_the_patient(coordinator, nurse, patient):
     assert restored["archived_at"] is None
     assert restored["archived_by_name"] is None
     assert nurse.get("/patients", params={"archived_only": True}).json()["total"] == 0
+
+
+def test_medical_exam_of_the_learners_form_is_kept(nurse, patient):
+    exam = {
+        "examined_on": "2026-11-20", "height_cm": 158, "weight_kg": 49.5,
+        "heent": "Normal", "lungs": "Clear breath sounds",
+        "previous_hospitalization": True, "hospitalization_details": "Dengue, August 2024",
+        "has_allergies": True, "asthma": False, "convulsion_seizure": False,
+        "family_diabetes": True, "family_hypertension": False, "family_others": " ",
+    }
+    saved = nurse.patch(f"/patients/{patient['id']}", json={"medical_exam": exam})
+    assert saved.status_code == 200, saved.text
+
+    stored = nurse.get(f"/patients/{patient['id']}").json()["medical_exam"]
+    assert stored["examined_on"] == "2026-11-20"
+    assert stored["previous_hospitalization"] is True
+    assert stored["asthma"] is False
+    assert stored["family_others"] is None
+    # A question not answered stays unanswered, not "no".
+    assert stored["diabetes"] is None
+
+
+def test_an_empty_medical_exam_is_stored_as_none(nurse, patient):
+    nurse.patch(f"/patients/{patient['id']}", json={"medical_exam": {"heent": "Normal"}})
+    cleared = nurse.patch(f"/patients/{patient['id']}", json={"medical_exam": {"heent": " "}})
+    assert cleared.json()["medical_exam"] is None
+
+
+def test_employee_form_details_are_registered(nurse):
+    response = nurse.post("/patients", json={
+        "patient_type": "employee", "id_number": "EMP-0101", "last_name": "Dizon",
+        "first_name": "Ana", "civil_status": "Married", "nationality": "Filipino",
+        "religion": "Roman Catholic", "nature_of_work": "Office work",
+        "medical_exam": {"temperature_c": 36.6, "obgyn_history": "G2P2",
+                         "remarks": "Fit to work", "recommendations": "Annual check-up"}})
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["civil_status"] == "Married"
+    assert body["nature_of_work"] == "Office work"
+    assert body["medical_exam"]["obgyn_history"] == "G2P2"
+    assert body["medical_exam"]["temperature_c"] == 36.6
+
+
+def test_medical_exam_rejects_unknown_items_and_impossible_readings(nurse, patient):
+    url = f"/patients/{patient['id']}"
+    assert nurse.patch(url, json={"medical_exam": {"tonsils": "Normal"}}).status_code == 422
+    assert nurse.patch(url, json={"medical_exam": {"temperature_c": 50}}).status_code == 422
+
+
+def test_correcting_the_exam_is_audited(nurse, coordinator, patient):
+    nurse.patch(f"/patients/{patient['id']}", json={"medical_exam": {"skin": "Normal"}})
+    entries = coordinator.get("/audit-logs", params={"action": "patient.update"}).json()["items"]
+    assert any("medical_exam" in (entry["detail"] or "") for entry in entries)
+
+
+def test_visit_history_carries_what_the_consultation_log_prints(nurse, patient):
+    visit = nurse.post("/visits", json={"patient_id": patient["id"],
+                                        "complaint": "Headache"}).json()
+    nurse.patch(f"/visits/{visit['id']}", json={
+        "temperature_c": 37.8, "bp_systolic": 120, "bp_diastolic": 80, "pulse_rate": 88})
+    item = nurse.get(f"/patients/{patient['id']}/visits").json()["items"][0]
+    assert item["temperature_c"] == 37.8
+    assert (item["bp_systolic"], item["bp_diastolic"], item["pulse_rate"]) == (120, 80, 88)
+    assert "consultation_notes" in item

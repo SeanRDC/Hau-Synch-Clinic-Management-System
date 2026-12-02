@@ -17,6 +17,7 @@ export type PatientType = Schemas['PatientType']
 export type EducationLevel = Schemas['EducationLevel']
 export type Sex = Schemas['Sex']
 export type PatientAlerts = Schemas['PatientAlerts']
+export type MedicalExam = Schemas['MedicalExam']
 export type PatientPage = Schemas['Page_PatientSummary_']
 
 export type VisitSummary = Schemas['VisitSummary']
