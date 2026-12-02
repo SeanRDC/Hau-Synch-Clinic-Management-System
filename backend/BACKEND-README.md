@@ -99,7 +99,9 @@ For a demo or for frontend development, fill an empty database with made-up data
 python -m scripts.seed_demo
 ```
 
-This creates the accounts `coordinator`, `nurse`, `assistant` and `doctor`, all with the password `hau-sync-demo`, today's visits and appointments, and about eight months of past visits so the reports have a trend. Never run it against the clinic's real database.
+This creates the accounts `coordinator`, `nurse`, `assistant` and `doctor`, all with the password `hau-sync-demo`, a clinic day in progress (visits at every stage, appointments in every state, low stock, an overdue kit, attachments, a saved report), and about eight months of past visits so the reports have a trend. Never run it against the clinic's real database.
+
+`python -m scripts.seed_demo --reset` (or `refresh-demo.bat` at the repository root) backs up an existing demo, empties the database and the uploaded files, and seeds a new demo dated today. It refuses and changes nothing when any account is not one of the four demo accounts.
 
 ### Run the server
 
@@ -139,7 +141,7 @@ Remove-Item data\backups\* -ErrorAction SilentlyContinue
 .venv\Scripts\python.exe -m scripts.create_admin --username coordinator --name "Last name, First name"
 ```
 
-Backups are removed too because they hold copies of the demo data. Then, before the first real record:
+Backups are removed too because they hold copies of the demo data. Delete `refresh-demo.bat` from the clinic's copy as well: it refuses to run once real accounts exist, but it has no use there. Then, before the first real record:
 
 1. In `backend/.env`, set `DEBUG=False` and `SECRET_KEY` to a long random value. The server refuses to start with `DEBUG=False` and the placeholder key.
 2. Start the system with `start-clinic.bat` and sign in as the coordinator.
