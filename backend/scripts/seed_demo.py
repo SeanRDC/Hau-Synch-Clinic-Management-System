@@ -30,7 +30,7 @@ from app.schemas.medkit import (
     ReturnLine,
     TemplateItemIn,
 )
-from app.schemas.patient import PatientCreate
+from app.schemas.patient import MedicalExam, PatientCreate, PatientUpdate
 from app.schemas.support import ReportCreate
 from app.schemas.user import UserCreate
 from app.schemas.visit import (
@@ -472,6 +472,33 @@ def seed(db: Session) -> dict:
         patient_type=PatientType.OTHER, last_name="Bernardo", first_name="Ernesto",
         other_description="Security guard (agency)", sex=Sex.MALE,
         birth_date=date(today.year - 47, 1, 15), consent_on_file=True), nurse)
+
+    # The baseline examination of the medical record forms, filled in for one learner
+    # (FM-SSA-MDS-8008) and one employee (FM-SSA-MDS-8018), so both print with answers.
+    patients.update(db, people["Santos"].id, PatientUpdate(
+        program_or_position="BSIT 2 – A", guardian_name="Rosa Santos",
+        guardian_relationship="Mother", guardian_contact="0917 555 0142",
+        medical_exam=MedicalExam(
+            examined_on=today - timedelta(days=90), examined_by="Dr. Andres Lim",
+            height_cm=156, weight_kg=48, heent="Normal", neck="No lymphadenopathy",
+            lungs="Occasional wheezing, clear today", abdomen="Soft, non-tender",
+            extremities="Normal", skin="No lesions", previous_hospitalization=True,
+            hospitalization_details="Asthma attack, March 2024", has_allergies=False,
+            asthma=True, diabetes=False, hypertension=False, heart_disease=False,
+            bone_fracture=False, surgical_procedure=False, convulsion_seizure=False,
+            other_systemic_disease=False, family_diabetes=False, family_hypertension=True,
+        )), nurse)
+    patients.update(db, people["Salonga"].id, PatientUpdate(
+        civil_status="Married", nationality="Filipino", religion="Roman Catholic",
+        nature_of_work="Librarian – office work", address="Sto. Rosario, Angeles City",
+        medical_exam=MedicalExam(
+            examined_on=today - timedelta(days=60), examined_by="Dr. Andres Lim",
+            height_cm=152, weight_kg=63, temperature_c=36.5, heent="Wears corrective lenses",
+            neck="Normal", lungs="Clear", abdomen="Normal", extremities="Normal",
+            skin="Normal", obgyn_history="G3P3 (3003). Menopause at 49.",
+            remarks="Type 2 diabetes, on maintenance medication.",
+            recommendations="Monthly blood sugar monitoring at the clinic.",
+        )), nurse)
 
     stock = {}
     for name, strength, form, quantity, threshold in MEDICINES:
