@@ -10,6 +10,14 @@ import type {
   Sex,
 } from '@/api/types'
 import { toDayString } from '@/lib/format'
+import {
+  emptyExam,
+  examRequest,
+  examValues,
+  sameExam,
+  validateExam,
+  type ExamValues,
+} from '@/pages/patients/medicalExam'
 
 /** The optional text fields, with the longest value the API accepts (0 = no limit). */
 const TEXT_FIELDS = {
@@ -19,6 +27,10 @@ const TEXT_FIELDS = {
   contact_number: 30,
   email: 120,
   address: 255,
+  civil_status: 30,
+  nationality: 60,
+  religion: 60,
+  nature_of_work: 120,
   guardian_name: 120,
   guardian_relationship: 50,
   guardian_contact: 30,
@@ -46,9 +58,15 @@ export type PatientValues = Record<TextField, string> & {
   birth_date: string
   sex: Sex | ''
   consent_on_file: boolean
+  /** The baseline examination of the medical record form. */
+  exam: ExamValues
 }
 
-export type PatientErrors = Partial<Record<keyof PatientValues, string>>
+/** The examination's fields are keyed exam_heent and so on, the ids of their inputs. */
+export type ExamFieldId = `exam_${keyof ExamValues}`
+export type PatientErrors = Partial<
+  Record<Exclude<keyof PatientValues, 'exam'> | ExamFieldId, string>
+>
 
 export const BLOOD_TYPES = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const
 
@@ -67,6 +85,7 @@ export function emptyPatient(): PatientValues {
     birth_date: '',
     sex: '',
     consent_on_file: false,
+    exam: emptyExam(),
   }
 }
 
@@ -84,10 +103,20 @@ export function patientValues(patient: PatientRecord): PatientValues {
     birth_date: patient.birth_date ?? '',
     sex: patient.sex ?? '',
     consent_on_file: patient.consent_on_file,
+    exam: examValues(patient.medical_exam),
   }
 }
 
-export function validatePatient(values: PatientValues, today: Date = new Date()): PatientErrors {
+type ValidateOptions = {
+  /** Registering a student or employee: the form's privacy notice must be acknowledged. */
+  requirePrivacyNotice?: boolean
+}
+
+export function validatePatient(
+  values: PatientValues,
+  today: Date = new Date(),
+  { requirePrivacyNotice = false }: ValidateOptions = {},
+): PatientErrors {
   const errors: PatientErrors = {}
   const idLabel = values.patient_type === 'student' ? 'student number' : 'employee number'
   const isOther = values.patient_type === 'other'
@@ -124,6 +153,13 @@ export function validatePatient(values: PatientValues, today: Date = new Date())
       errors[name] ??= `Use ${limit} characters or fewer.`
     }
   }
+  for (const [name, message] of Object.entries(validateExam(values.exam, today))) {
+    errors[`exam_${name as keyof ExamValues}`] = message
+  }
+  // The revised forms mark the privacy notice "(Required)"; the Others form has none.
+  if (requirePrivacyNotice && !isOther && !values.consent_on_file) {
+    errors.consent_on_file = 'The patient must read and acknowledge the privacy notice.'
+  }
   return errors
 }
 
@@ -146,6 +182,7 @@ function normalise(values: PatientValues): Normalised {
     birth_date: values.birth_date || null,
     sex: values.sex || null,
     consent_on_file: values.consent_on_file,
+    medical_exam: examRequest(values.exam),
   }
 }
 
@@ -160,7 +197,10 @@ export function patientChanges(patient: PatientRecord, values: PatientValues): P
   const saved = patient as unknown as Record<string, unknown>
   const changes: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(next)) {
-    if (value !== saved[key]) changes[key] = value
+    if (key === 'medical_exam') {
+      // Sent whole, but only when an answer in it differs.
+      if (!sameExam(next.medical_exam, patient.medical_exam)) changes[key] = value
+    } else if (value !== saved[key]) changes[key] = value
   }
   return changes as PatientUpdate
 }

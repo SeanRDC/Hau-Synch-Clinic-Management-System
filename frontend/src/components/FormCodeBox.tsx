@@ -1,5 +1,5 @@
 import type { EducationLevel, PatientType } from '@/api/types'
-import { FORM_EFFECTIVITY_DATE, FORM_REVISION, formCode } from '@/lib/formCodes'
+import { formCode, formControl } from '@/lib/formCodes'
 import { cn } from '@/lib/utils'
 
 /** Either the kind of patient, whose record form it is, or the code of another form. */
@@ -12,6 +12,7 @@ type FormCodeBoxProps = (
 export function FormCodeBox({ patientType, educationLevel, code, className }: FormCodeBoxProps) {
   const shown =
     code ?? formCode({ patient_type: patientType, education_level: educationLevel ?? null })
+  const { revision, effectivityDate } = formControl(shown)
   return (
     <div
       role="group"
@@ -22,8 +23,8 @@ export function FormCodeBox({ patientType, educationLevel, code, className }: Fo
       )}
     >
       <p className="font-bold tracking-wide">{shown}</p>
-      <p>Revision: {FORM_REVISION}</p>
-      <p>Effectivity Date: {FORM_EFFECTIVITY_DATE}</p>
+      <p>Revision: {revision}</p>
+      <p>Effectivity Date: {effectivityDate}</p>
     </div>
   )
 }

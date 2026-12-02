@@ -22,17 +22,22 @@ import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { capitalizeWords } from '@/lib/capitalize'
 import { toDayString } from '@/lib/format'
+import type { ExamValues } from '@/pages/patients/medicalExam'
+import { MedicalExamFields } from '@/pages/patients/MedicalExamFields'
 import {
   BLOOD_TYPES,
   validatePatient,
   type PatientErrors,
   type PatientValues,
 } from '@/pages/patients/patientValues'
+import { DPO_EMAIL, PRIVACY_ACKNOWLEDGEMENT, privacyNotice } from '@/pages/patients/privacyNotice'
 import { useDepartments } from '@/pages/patients/usePatients'
 
 type TextKey = {
   [Key in keyof PatientValues]: PatientValues[Key] extends string ? Key : never
 }[keyof PatientValues]
+
+const CIVIL_STATUSES = ['Single', 'Married', 'Widowed', 'Separated'] as const
 
 type PatientFormProps = {
   /** What the form starts with: blanks to register, the saved record to correct. */
@@ -46,6 +51,8 @@ type PatientFormProps = {
   onSubmit: (values: PatientValues) => void
   onCancel: () => void
   onDirtyChange?: (isDirty: boolean) => void
+  /** Registering: the privacy notice of a student's or employee's form must be acknowledged. */
+  requirePrivacyNotice?: boolean
 }
 
 /** The patient record form, shared by registering a patient and correcting a record. */
@@ -58,6 +65,7 @@ export function PatientForm({
   onSubmit,
   onCancel,
   onDirtyChange,
+  requirePrivacyNotice = false,
 }: PatientFormProps) {
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState<PatientErrors>({})
@@ -65,6 +73,10 @@ export function PatientForm({
   const [today] = useState(() => toDayString(new Date()))
   const isStudent = values.patient_type === 'student'
   const isOther = values.patient_type === 'other'
+  const isEmployee = values.patient_type === 'employee'
+  const notice = privacyNotice(values.patient_type)
+  const validate = (next: PatientValues) =>
+    validatePatient(next, undefined, { requirePrivacyNotice })
   // Where to put the caret back after a name was capitalised under it.
   const pendingCaret = useRef<{ input: HTMLInputElement; caret: number } | null>(null)
 
@@ -84,12 +96,16 @@ export function PatientForm({
     setValues(next)
     onDirtyChange?.(JSON.stringify(next) !== JSON.stringify(initialValues))
     // Once a field has been flagged, clear the flag as soon as it is corrected.
-    if (Object.keys(errors).length > 0) setErrors(validatePatient(next))
+    if (Object.keys(errors).length > 0) setErrors(validate(next))
+  }
+
+  function changeExam(patch: Partial<ExamValues>) {
+    change({ exam: { ...values.exam, ...patch } })
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const found = validatePatient(values)
+    const found = validate(values)
     setErrors(found)
     const firstInvalid = Object.keys(found)[0]
     if (firstInvalid) {
@@ -260,7 +276,20 @@ export function PatientForm({
                   <option key={department} value={department} />
                 ))}
               </datalist>
-              {text('program_or_position', isStudent ? 'Program and year' : 'Position')}
+              {text('program_or_position', isStudent ? 'Grade/year and section' : 'Position')}
+              {isEmployee ? (
+                <>
+                  {text('nature_of_work', 'Nature of work')}
+                  {text('civil_status', 'Civil status', { list: 'civil-status-options' })}
+                  <datalist id="civil-status-options">
+                    {CIVIL_STATUSES.map((status) => (
+                      <option key={status} value={status} />
+                    ))}
+                  </datalist>
+                  {text('nationality', 'Nationality')}
+                  {text('religion', 'Religion')}
+                </>
+              ) : null}
             </div>
           </FieldSet>
         )}
@@ -328,24 +357,79 @@ export function PatientForm({
           </div>
         </FieldSet>
 
-        <div className="flex flex-col gap-3">
-          <p id="privacy-notice" className="text-sm text-muted-foreground italic">
-            This record is collected and kept in compliance with Republic Act No. 10173, the Data
-            Privacy Act of 2012. It is used only for the patient’s care at the University Clinic and
-            is seen only by authorized clinic personnel.
-          </p>
-          <Field orientation="horizontal">
-            <Checkbox
-              id="consent_on_file"
-              aria-describedby="privacy-notice"
-              checked={values.consent_on_file}
-              onCheckedChange={(state) => change({ consent_on_file: state === true })}
-            />
-            <FieldLabel htmlFor="consent_on_file" className="font-normal">
-              The signed data privacy consent form is on file
-            </FieldLabel>
-          </Field>
-        </div>
+        <MedicalExamFields
+          exam={values.exam}
+          patientType={values.patient_type}
+          sex={values.sex}
+          errors={errors}
+          today={today}
+          onChange={changeExam}
+        />
+
+        {notice ? (
+          // The notice of the student's or employee's form, acknowledged as on the paper.
+          <div className="flex flex-col gap-3 rounded-md border p-4">
+            <p className="text-sm font-semibold">Data privacy notice</p>
+            <div id="privacy-notice" className="flex flex-col gap-2 text-sm text-muted-foreground">
+              {notice.map((paragraph, index) => (
+                <p key={index}>
+                  {paragraph}
+                  {index === notice.length - 1 ? (
+                    <>
+                      {' '}
+                      <a href={`mailto:${DPO_EMAIL}`} className="underline">
+                        {DPO_EMAIL}
+                      </a>
+                      .
+                    </>
+                  ) : null}
+                </p>
+              ))}
+            </div>
+            <Field
+              orientation="horizontal"
+              data-invalid={errors.consent_on_file ? true : undefined}
+            >
+              <Checkbox
+                id="consent_on_file"
+                aria-describedby={
+                  errors.consent_on_file ? 'privacy-notice consent_on_file-error' : 'privacy-notice'
+                }
+                aria-invalid={errors.consent_on_file ? true : undefined}
+                checked={values.consent_on_file}
+                onCheckedChange={(state) => change({ consent_on_file: state === true })}
+              />
+              <FieldLabel htmlFor="consent_on_file" className="font-normal">
+                {PRIVACY_ACKNOWLEDGEMENT}
+                {requirePrivacyNotice ? (
+                  <span className="text-muted-foreground">(Required)</span>
+                ) : null}
+              </FieldLabel>
+            </Field>
+            {errors.consent_on_file ? (
+              <FieldError id="consent_on_file-error">{errors.consent_on_file}</FieldError>
+            ) : null}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <p id="privacy-notice" className="text-sm text-muted-foreground italic">
+              This record is collected and kept in compliance with Republic Act No. 10173, the Data
+              Privacy Act of 2012. It is used only for the patient’s care at the University Clinic
+              and is seen only by authorized clinic personnel.
+            </p>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="consent_on_file"
+                aria-describedby="privacy-notice"
+                checked={values.consent_on_file}
+                onCheckedChange={(state) => change({ consent_on_file: state === true })}
+              />
+              <FieldLabel htmlFor="consent_on_file" className="font-normal">
+                The signed data privacy consent form is on file
+              </FieldLabel>
+            </Field>
+          </div>
+        )}
 
         {error ? (
           <Alert variant="destructive">

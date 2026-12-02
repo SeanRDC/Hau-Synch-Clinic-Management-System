@@ -184,7 +184,7 @@ test('shows the record with its alerts and visit history', async () => {
   )
   expect(screen.getByText('March 14, 2006')).toBeInTheDocument()
   expect(screen.getByText('Santos, Elena')).toBeInTheDocument()
-  expect(screen.getByText('Signed form on file')).toBeInTheDocument()
+  expect(screen.getByText('Read and acknowledged')).toBeInTheDocument()
 
   const history = within(await screen.findByRole('region', { name: 'Visit history' }))
   expect(await history.findByRole('link', { name: 'Oct 4, 2026' })).toHaveAttribute(
@@ -219,8 +219,8 @@ test('the record carries its form code, education level and medical history', as
   renderPatients(nurse, '/patients/1')
 
   const box = within(await screen.findByRole('group', { name: 'Form code' }))
-  expect(box.getByText('FM-SSA-MDS-8012')).toBeInTheDocument()
-  expect(box.getByText('Effectivity Date: May 1, 2025')).toBeInTheDocument()
+  expect(box.getByText('FM-SSA-MDS-8008')).toBeInTheDocument()
+  expect(box.getByText('Revision: 1')).toBeInTheDocument()
   expect(screen.getByText('Basic education')).toBeInTheDocument()
   expect(screen.getByText('Hospitalized for dengue in 2023')).toBeInTheDocument()
 })
@@ -308,7 +308,7 @@ test('registers a patient and opens the new record', async () => {
   await user.type(form.getByLabelText('First name'), 'Juan')
   await user.selectOptions(form.getByLabelText('Sex'), 'Male')
   await user.type(form.getByLabelText('Allergies'), 'Peanuts')
-  await user.click(form.getByLabelText('The signed data privacy consent form is on file'))
+  await user.click(form.getByLabelText(/I have read and understood this Privacy Notice/))
   await user.click(form.getByRole('button', { name: 'Register patient' }))
 
   expect(await screen.findByText('Dela Cruz, Juan registered')).toBeInTheDocument()
@@ -409,6 +409,7 @@ test('registers a basic education student with a medical history', async () => {
   await user.type(form.getByLabelText('First name'), 'Lia')
   await user.selectOptions(form.getByLabelText('Education level'), 'Basic education')
   await user.type(form.getByLabelText('Medical history'), 'Dengue, 2023')
+  await user.click(form.getByLabelText(/I have read and understood this Privacy Notice/))
   await user.click(form.getByRole('button', { name: 'Register patient' }))
 
   expect(await screen.findByText('Cruz, Lia registered')).toBeInTheDocument()
@@ -429,6 +430,7 @@ test('shows why the server refused a registration and keeps what was typed', asy
   await user.type(form.getByLabelText('Employee number'), '20261234')
   await user.type(form.getByLabelText('Last name'), 'Dela Cruz')
   await user.type(form.getByLabelText('First name'), 'Juan')
+  await user.click(form.getByLabelText(/I have read and understood this Privacy Notice/))
   await user.click(form.getByRole('button', { name: 'Register patient' }))
 
   expect(await form.findByRole('alert')).toHaveTextContent(
@@ -444,25 +446,158 @@ test('the form carries the code of the form for the kind of patient', async () =
 
   const form = within(screen.getByRole('form', { name: 'Patient record' }))
   const box = within(form.getByRole('group', { name: 'Form code' }))
-  expect(box.getByText('FM-SSA-MDS-8013')).toBeInTheDocument()
-  expect(box.getByText('Revision: 0')).toBeInTheDocument()
-  expect(box.getByText('Effectivity Date: May 1, 2025')).toBeInTheDocument()
+  expect(box.getByText('FM-SSA-MDS-8008')).toBeInTheDocument()
+  expect(box.getByText('Revision: 1')).toBeInTheDocument()
 
+  // Basic Education and College share the learners' form.
   await user.selectOptions(form.getByLabelText('Education level'), 'Basic education')
-  expect(box.getByText('FM-SSA-MDS-8012')).toBeInTheDocument()
+  expect(box.getByText('FM-SSA-MDS-8008')).toBeInTheDocument()
 
   await user.selectOptions(form.getByLabelText('Patient type'), 'Employee')
-  expect(box.getByText('FM-SSA-MDS-8011')).toBeInTheDocument()
+  expect(box.getByText('FM-SSA-MDS-8018')).toBeInTheDocument()
+  expect(box.getByText('Effectivity Date: November 17, 2026')).toBeInTheDocument()
 })
 
-test('states the data privacy law the record is kept under, beside the consent', async () => {
-  fakeServer({ 'GET /options': options() })
+test('shows the privacy notice of the form and will not register until it is acknowledged', async () => {
+  const server = fakeServer({ 'GET /options': options() })
+  const user = userEvent.setup()
   renderPatients(nurse, '/patients/new')
 
   const form = within(screen.getByRole('form', { name: 'Patient record' }))
   expect(
+    form.getByLabelText(/I have read and understood this Privacy Notice/),
+  ).toHaveAccessibleDescription(/baseline learner health records/)
+
+  await user.type(form.getByLabelText('Student number'), '20261234')
+  await user.type(form.getByLabelText('Last name'), 'Dela Cruz')
+  await user.type(form.getByLabelText('First name'), 'Juan')
+  await user.click(form.getByRole('button', { name: 'Register patient' }))
+  expect(
+    form.getByText('The patient must read and acknowledge the privacy notice.'),
+  ).toBeInTheDocument()
+  expect(form.getByLabelText(/I have read and understood this Privacy Notice/)).toHaveFocus()
+  expect(server.calls).not.toContain('POST /patients')
+
+  await user.selectOptions(form.getByLabelText('Patient type'), 'Employee')
+  expect(
+    form.getByLabelText(/I have read and understood this Privacy Notice/),
+  ).toHaveAccessibleDescription(/OB-GYN history/)
+})
+
+test('an Others patient keeps the general data privacy statement', async () => {
+  fakeServer({ 'GET /options': options() })
+  const user = userEvent.setup()
+  renderPatients(nurse, '/patients/new')
+
+  const form = within(screen.getByRole('form', { name: 'Patient record' }))
+  await user.selectOptions(form.getByLabelText('Patient type'), 'Others')
+  expect(
     form.getByLabelText('The signed data privacy consent form is on file'),
   ).toHaveAccessibleDescription(/Republic Act No\. 10173, the Data Privacy Act of 2012/)
+})
+
+test("records the learners' examination and history with the registration", async () => {
+  const server = fakeServer({ 'GET /options': options() })
+  let sent: Record<string, unknown> = {}
+  server.on(
+    'POST /patients',
+    ({ init }: { init: RequestInit }) => {
+      sent = JSON.parse(String(init.body)) as Record<string, unknown>
+      return patientRecord({ id: 14, full_name: 'Bautista, Lia' })
+    },
+    201,
+  )
+  const user = userEvent.setup()
+  renderPatients(nurse, '/patients/new')
+
+  const form = within(screen.getByRole('form', { name: 'Patient record' }))
+  await user.type(form.getByLabelText('Student number'), '2026031')
+  await user.type(form.getByLabelText('Last name'), 'Bautista')
+  await user.type(form.getByLabelText('First name'), 'Lia')
+  await user.type(form.getByLabelText(/Height/), '150')
+  await user.type(form.getByLabelText('HEENT'), 'Normal')
+  // The learners' form takes no temperature.
+  expect(form.queryByLabelText(/Temperature/)).not.toBeInTheDocument()
+
+  const answer = async (question: string, choice: 'Yes' | 'No') =>
+    user.click(
+      within(form.getByRole('radiogroup', { name: question })).getByRole('radio', { name: choice }),
+    )
+  await answer('Previous hospitalization', 'Yes')
+  await user.type(form.getByLabelText('Reason and date'), 'Dengue, 2023')
+  await answer('Asthma', 'No')
+  await answer('Heart disease', 'Yes')
+  // Choosing the answer again clears it: not answered.
+  await answer('Heart disease', 'Yes')
+
+  await user.click(form.getByLabelText(/I have read and understood this Privacy Notice/))
+  await user.click(form.getByRole('button', { name: 'Register patient' }))
+
+  expect(await screen.findByText('Bautista, Lia registered')).toBeInTheDocument()
+  expect(sent.medical_exam).toEqual({
+    height_cm: 150,
+    heent: 'Normal',
+    previous_hospitalization: true,
+    hospitalization_details: 'Dengue, 2023',
+    asthma: false,
+  })
+})
+
+test('flags an impossible reading in the examination', async () => {
+  fakeServer({ 'GET /options': options() })
+  const user = userEvent.setup()
+  renderPatients(nurse, '/patients/new')
+
+  const form = within(screen.getByRole('form', { name: 'Patient record' }))
+  await user.type(form.getByLabelText(/Weight/), '900')
+  await user.click(form.getByRole('button', { name: 'Register patient' }))
+  expect(form.getByText('Check the weight: it should be between 1 and 300 kg.')).toBeInTheDocument()
+})
+
+test("asks an employee the details of the employees' form", async () => {
+  const server = fakeServer({ 'GET /options': options() })
+  let sent: Record<string, unknown> = {}
+  server.on(
+    'POST /patients',
+    ({ init }: { init: RequestInit }) => {
+      sent = JSON.parse(String(init.body)) as Record<string, unknown>
+      return patientRecord({ id: 15, full_name: 'Dizon, Ana', patient_type: 'employee' })
+    },
+    201,
+  )
+  const user = userEvent.setup()
+  renderPatients(nurse, '/patients/new')
+
+  const form = within(screen.getByRole('form', { name: 'Patient record' }))
+  await user.selectOptions(form.getByLabelText('Patient type'), 'Employee')
+  await user.type(form.getByLabelText('Employee number'), 'EMP-0101')
+  await user.type(form.getByLabelText('Last name'), 'Dizon')
+  await user.type(form.getByLabelText('First name'), 'Ana')
+  await user.type(form.getByLabelText('Civil status'), 'Married')
+  await user.type(form.getByLabelText('Nature of work'), 'Office work')
+  await user.type(form.getByLabelText(/Temperature/), '36.6')
+  await user.type(form.getByLabelText('Obstetric and gynecology history'), 'G2P2')
+  await user.type(form.getByLabelText('Recommendations'), 'Annual check-up')
+  expect(form.queryByText('Past medical history')).not.toBeInTheDocument()
+
+  // The OB-GYN history is not asked of a male employee.
+  await user.selectOptions(form.getByLabelText('Sex'), 'Male')
+  expect(form.queryByLabelText('Obstetric and gynecology history')).not.toBeInTheDocument()
+  await user.selectOptions(form.getByLabelText('Sex'), 'Female')
+
+  await user.click(form.getByLabelText(/I have read and understood this Privacy Notice/))
+  await user.click(form.getByRole('button', { name: 'Register patient' }))
+
+  expect(await screen.findByText('Dizon, Ana registered')).toBeInTheDocument()
+  expect(sent).toMatchObject({
+    civil_status: 'Married',
+    nature_of_work: 'Office work',
+    medical_exam: {
+      temperature_c: 36.6,
+      obgyn_history: 'G2P2',
+      recommendations: 'Annual check-up',
+    },
+  })
 })
 
 test('settles the education level from the department, and asks it of students only', async () => {
