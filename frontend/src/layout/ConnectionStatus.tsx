@@ -1,32 +1,32 @@
+// Warns the station in the top bar when live updates from the clinic server are not arriving.
 import { useLive } from '@/live/liveContext'
 import type { LiveStatus } from '@/live/liveSocket'
 import { cn } from '@/lib/utils'
 
-const LABELS: Record<LiveStatus, string> = {
+type TroubleStatus = Exclude<LiveStatus, 'connected'>
+
+const LABELS: Record<TroubleStatus, string> = {
   connecting: 'Connecting to clinic server…',
-  connected: 'Clinic server connected',
   offline: 'Clinic server offline · retrying',
 }
 
-const DETAILS: Record<LiveStatus, string> = {
+const DETAILS: Record<TroubleStatus, string> = {
   connecting: 'Live updates start once the server answers.',
-  connected: 'Changes made at other stations appear here as they happen.',
   offline: 'Changes made at other stations will not appear until the connection returns.',
 }
 
-const DOT_CLASSES: Record<LiveStatus, string> = {
+const DOT_CLASSES: Record<TroubleStatus, string> = {
   connecting: 'bg-warning',
-  connected: 'bg-success',
   offline: 'bg-danger',
 }
 
 /**
- * Tells the station whether it is still receiving live updates from the clinic server:
- * a coloured dot, with the details shown on hover or keyboard focus.
+ * Nothing while the station is connected. Otherwise a coloured dot, with the details shown
+ * on hover or keyboard focus.
  */
 export function ConnectionStatus({ className }: { className?: string }) {
-  const { status, latencyMs } = useLive()
-  const showLatency = status === 'connected' && latencyMs !== null
+  const { status } = useLive()
+  if (status === 'connected') return null
 
   return (
     <div className={cn('group relative', className)}>
@@ -39,7 +39,6 @@ export function ConnectionStatus({ className }: { className?: string }) {
         )}
       >
         <span aria-hidden="true" className={cn('size-2.5 rounded-full', DOT_CLASSES[status])} />
-        {/* Read out when the state changes, without the response time, which changes constantly. */}
         <span role="status" className="sr-only">
           {LABELS[status]}
         </span>
@@ -52,11 +51,6 @@ export function ConnectionStatus({ className }: { className?: string }) {
       >
         <p className={cn('font-medium', status === 'offline' && 'text-danger')}>{LABELS[status]}</p>
         <p className="mt-0.5 text-muted-foreground">{DETAILS[status]}</p>
-        {showLatency ? (
-          <p className="mt-1 text-muted-foreground">
-            Response time <span className="font-medium tabular-nums">{latencyMs} ms</span>
-          </p>
-        ) : null}
       </div>
     </div>
   )

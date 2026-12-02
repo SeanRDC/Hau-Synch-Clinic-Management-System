@@ -12,27 +12,20 @@ function renderStatus(state: LiveState) {
   )
 }
 
-test('is only a dot, with the state named for screen readers', () => {
-  renderStatus({ status: 'connected', latencyMs: 3 })
+test('shows nothing while the clinic server is connected', () => {
+  const { container } = renderStatus({ status: 'connected', latencyMs: 3 })
 
-  expect(screen.getByRole('status')).toHaveTextContent(/^Clinic server connected$/)
+  expect(container).toBeEmptyDOMElement()
+})
+
+test('is only a dot while connecting, with the state named for screen readers', () => {
+  renderStatus({ status: 'connecting', latencyMs: null })
+
+  expect(screen.getByRole('status')).toHaveTextContent(/^Connecting to clinic server…$/)
   expect(screen.getByRole('status')).toHaveClass('sr-only')
-})
-
-test('the details on hover include the response time once it has been measured', () => {
-  renderStatus({ status: 'connected', latencyMs: 3 })
-
+  // The dot's button points at the details, so keyboard focus reads them too.
   const details = screen.getByRole('tooltip', { hidden: true })
-  expect(details).toHaveTextContent('Clinic server connected')
-  expect(details).toHaveTextContent('Response time 3 ms')
-  // The dot's button points at them, so keyboard focus reads them too.
   expect(screen.getByRole('button')).toHaveAttribute('aria-describedby', details.id)
-})
-
-test('leaves the response time out before the first measurement', () => {
-  renderStatus({ status: 'connected', latencyMs: null })
-
-  expect(screen.getByRole('tooltip', { hidden: true })).not.toHaveTextContent('Response time')
 })
 
 test('says so when the server cannot be reached', () => {
