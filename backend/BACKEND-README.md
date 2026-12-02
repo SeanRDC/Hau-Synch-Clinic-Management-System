@@ -246,7 +246,7 @@ Each station opens `ws://<server>:8000/api/v1/ws?token=<access token>` once. The
 {"event": "visits.updated", "data": {"visit_id": 12, "status": "open"}, "at": "2026-10-04T05:51:57+00:00"}
 ```
 
-Events: `visits.updated`, `appointments.updated`, `inventory.updated`, `medkits.updated`, `notifications.updated`, `lock.updated`. Sending the text `ping` returns a `pong`, which the client can time for the "Clinic server connected · 3 ms" indicator.
+Events: `visits.updated`, `appointments.updated`, `inventory.updated`, `medkits.updated`, `notifications.updated`, `lock.updated`. Sending the text `ping` returns a `pong`, which the client can use to time the round trip.
 
 ### Record edit locking
 
