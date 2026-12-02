@@ -42,6 +42,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { NotificationsPage } from '@/pages/notifications/NotificationsPage'
 import { ArchivePage } from '@/pages/patients/ArchivePage'
 import { EditPatientPage } from '@/pages/patients/EditPatientPage'
+import { MedicalRecordPrintPage } from '@/pages/patients/MedicalRecordPrintPage'
 import { PatientPage } from '@/pages/patients/PatientPage'
 import { PatientsPage } from '@/pages/patients/PatientsPage'
 import { RegisterPatientPage } from '@/pages/patients/RegisterPatientPage'
@@ -68,6 +69,10 @@ function App() {
         <Route
           path="/print/medkit/:requestId"
           element={guarded(MEDKIT_REQUESTS.permission, <MedkitPrintPage />)}
+        />
+        <Route
+          path="/print/patients/:patientId"
+          element={guarded(PATIENTS.permission, <MedicalRecordPrintPage />)}
         />
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
