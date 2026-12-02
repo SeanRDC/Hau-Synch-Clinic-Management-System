@@ -2,10 +2,60 @@
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.enums import EducationLevel, PatientType, Sex
 from app.schemas.common import OptionalText, ORMModel
+
+
+FindingText = Field(default=None, max_length=500)
+
+
+class MedicalExam(BaseModel):
+    """The baseline examination on the clinic's medical record forms.
+
+    FM-SSA-MDS-8008 (learners) asks for the physical examination and the past and family
+    medical history; FM-SSA-MDS-8018 (employees) for the physical examination, the OB-GYN
+    history, remarks and recommendations. A yes/no question left unanswered is None.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    examined_on: date | None = None
+    examined_by: OptionalText = Field(default=None, max_length=120)
+    height_cm: float | None = Field(default=None, gt=30, le=250)
+    weight_kg: float | None = Field(default=None, gt=1, le=300)
+    temperature_c: float | None = Field(default=None, ge=34, le=43)
+
+    heent: OptionalText = FindingText
+    neck: OptionalText = FindingText
+    lungs: OptionalText = FindingText
+    abdomen: OptionalText = FindingText
+    extremities: OptionalText = FindingText
+    skin: OptionalText = FindingText
+    other_findings: OptionalText = None
+
+    previous_hospitalization: bool | None = None
+    hospitalization_details: OptionalText = FindingText
+    # What the allergies are is the patient's allergies field, shown as an alert on visits.
+    has_allergies: bool | None = None
+    asthma: bool | None = None
+    diabetes: bool | None = None
+    hypertension: bool | None = None
+    heart_disease: bool | None = None
+    bone_fracture: bool | None = None
+    surgical_procedure: bool | None = None
+    convulsion_seizure: bool | None = None
+    other_systemic_disease: bool | None = None
+    systemic_disease_diagnosis: OptionalText = FindingText
+
+    family_diabetes: bool | None = None
+    family_hypertension: bool | None = None
+    family_others: OptionalText = FindingText
+
+    obgyn_history: OptionalText = None
+    remarks: OptionalText = None
+    recommendations: OptionalText = None
 
 
 class PatientBase(BaseModel):
@@ -19,6 +69,10 @@ class PatientBase(BaseModel):
     contact_number: OptionalText = Field(default=None, max_length=30)
     email: OptionalText = Field(default=None, max_length=120)
     address: OptionalText = Field(default=None, max_length=255)
+    civil_status: OptionalText = Field(default=None, max_length=30)
+    nationality: OptionalText = Field(default=None, max_length=60)
+    religion: OptionalText = Field(default=None, max_length=60)
+    nature_of_work: OptionalText = Field(default=None, max_length=120)
     guardian_name: OptionalText = Field(default=None, max_length=120)
     guardian_relationship: OptionalText = Field(default=None, max_length=50)
     guardian_contact: OptionalText = Field(default=None, max_length=30)
@@ -29,6 +83,7 @@ class PatientBase(BaseModel):
     activity_restrictions: OptionalText = None
     medical_history: OptionalText = None
     notes: OptionalText = None
+    medical_exam: MedicalExam | None = None
 
 
 class PatientCreate(PatientBase):
@@ -88,12 +143,17 @@ class PatientOut(PatientSummary, PatientAlerts):
     contact_number: str | None
     email: str | None
     address: str | None
+    civil_status: str | None
+    nationality: str | None
+    religion: str | None
+    nature_of_work: str | None
     guardian_name: str | None
     guardian_relationship: str | None
     guardian_contact: str | None
     blood_type: str | None
     medical_history: str | None
     notes: str | None
+    medical_exam: MedicalExam | None
     consent_on_file: bool
     created_at: datetime
     updated_at: datetime

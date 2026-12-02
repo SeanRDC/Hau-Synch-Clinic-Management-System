@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, ForeignKey, String, Text
+from sqlalchemy import JSON, Boolean, Date, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.clock import clinic_today, utcnow
@@ -31,6 +31,11 @@ class Patient(Base):
     contact_number: Mapped[str | None] = mapped_column(String(30))
     email: Mapped[str | None] = mapped_column(String(120))
     address: Mapped[str | None] = mapped_column(String(255))
+    # Asked on the employees' medical record (FM-SSA-MDS-8018).
+    civil_status: Mapped[str | None] = mapped_column(String(30))
+    nationality: Mapped[str | None] = mapped_column(String(60))
+    religion: Mapped[str | None] = mapped_column(String(60))
+    nature_of_work: Mapped[str | None] = mapped_column(String(120))
 
     guardian_name: Mapped[str | None] = mapped_column(String(120))
     guardian_relationship: Mapped[str | None] = mapped_column(String(50))
@@ -43,6 +48,10 @@ class Patient(Base):
     activity_restrictions: Mapped[str | None] = mapped_column(Text)
     medical_history: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
+    # The baseline examination of the medical record forms (8008 for learners, 8018 for
+    # employees): physical examination, past and family history, OB-GYN history, remarks.
+    # Its shape is the MedicalExam schema; one JSON value, since it is read and written whole.
+    medical_exam: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     consent_on_file: Mapped[bool] = mapped_column(Boolean, default=False)
 
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False, index=True)

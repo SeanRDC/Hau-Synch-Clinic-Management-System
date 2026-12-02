@@ -131,6 +131,14 @@ class VisitSummary(ORMModel):
 
 
 class VisitListItem(VisitSummary):
+    # The vital signs and findings the consultation log of FM-SSA-MDS-8018 prints per visit.
+    temperature_c: float | None
+    bp_systolic: int | None
+    bp_diastolic: int | None
+    pulse_rate: int | None
+    respiratory_rate: int | None
+    oxygen_saturation: int | None
+    consultation_notes: str | None
     assessment: str | None
     treatment: str | None
     diagnosis: str | None

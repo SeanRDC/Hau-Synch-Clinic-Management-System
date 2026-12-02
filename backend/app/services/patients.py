@@ -10,7 +10,13 @@ from app.core.departments import BASIC_EDUCATION_PREFIX, HAU_DEPARTMENTS
 from app.core.exceptions import AppError, ConflictError
 from app.models import Patient, User, Visit
 from app.models.enums import EducationLevel, PatientType, VisitStatus
-from app.schemas.patient import PatientCreate, PatientDetail, PatientOut, PatientUpdate
+from app.schemas.patient import (
+    MedicalExam,
+    PatientCreate,
+    PatientDetail,
+    PatientOut,
+    PatientUpdate,
+)
 from app.services import audit, locks
 from app.services.common import apply_updates, get_or_404, like_pattern, paginate
 
@@ -33,6 +39,14 @@ def _assign_others_id_number(db: Session, patient: Patient) -> None:
         attempt += 1
         candidate = f"{base}-{attempt}"
     patient.id_number = candidate
+
+
+def _exam_json(exam: MedicalExam | None) -> dict | None:
+    """The examination as stored: answered items only, dates as text; nothing answered is None."""
+    if exam is None:
+        return None
+    answered = exam.model_dump(mode="json", exclude_none=True)
+    return answered or None
 
 
 def _settle_type_fields(patient: Patient) -> None:
@@ -110,6 +124,7 @@ def create(db: Session, data: PatientCreate, actor: User) -> Patient:
         _ensure_unique_id_number(db, id_number)
     values = data.model_dump()
     values.update(
+        medical_exam=_exam_json(data.medical_exam),
         # A placeholder until the record has an id to number it from.
         id_number=id_number or f"pending-{uuid4().hex[:20]}",
         last_name=data.last_name.strip(),
@@ -148,6 +163,8 @@ def update(db: Session, patient_id: int, data: PatientUpdate, actor: User) -> Pa
     patient = get_or_404(db, Patient, patient_id, "Patient")
     locks.ensure_editable(db, "patient", patient_id, actor)
     changes = data.model_dump(exclude_unset=True)
+    if "medical_exam" in changes:
+        changes["medical_exam"] = _exam_json(data.medical_exam)
     for name in ("id_number", "last_name", "first_name"):
         if changes.get(name):
             changes[name] = changes[name].strip()
