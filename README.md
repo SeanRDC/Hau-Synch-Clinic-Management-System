@@ -172,7 +172,9 @@ cd backend
 cd ..
 ```
 
-This creates four accounts, eleven made-up patients (one of them an Others visitor and one archived), eleven medicines, today's visits and appointments, about eight months of past visits so the reports have something to show, and three medical kits with one loan returned, one out and one waiting. It only runs on an empty database.
+This creates four accounts and a clinic day in progress, all made up: 28 patients (two Others visitors and one archived), 15 medicines with a few running low, today's visits at every stage (waiting, with the doctor, admitted, done, one cancelled), today's appointments in every state and more over the next two weeks, attached lab results, a saved report for last month, about eight months of past visits for the reports, and four medical kits with loans returned, out, overdue and waiting. It only runs on an empty database.
+
+The demo is dated the day it is made. To bring it up to date, for example on the morning of a presentation, close the system and double-click `refresh-demo.bat`, or run `.venv\Scripts\python.exe -m scripts.seed_demo --reset` in `backend`. It backs up the old demo and makes a new one for today. It refuses, changing nothing, if the database has any account besides the four demo ones, so it cannot empty the clinic's real records.
 
 **4. Start it again and open it.**
 
@@ -411,6 +413,7 @@ Final-Project-Software-Engineering/
 │   └── superpowers/             # Design specs and plans for changes
 ├── start-clinic.ps1             # Starts the whole system on one address
 ├── start-clinic.bat             # Double-click version of the same
+├── refresh-demo.bat             # Replaces the demo data with a fresh demo for today
 └── README.md
 ```
 
