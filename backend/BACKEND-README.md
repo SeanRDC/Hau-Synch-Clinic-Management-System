@@ -125,7 +125,7 @@ First time, on the clinic's server computer:
 
 Every day after that, double-click `start-clinic.bat` and keep its window open. It prints the address for the stations, for example `http://192.168.1.10:8000`. If a station cannot open it, allow the port through Windows Firewall on the server computer.
 
-After an update of the code, run `.\start-clinic.ps1 -Rebuild` once so the screens are built again. The script applies database migrations on every start; take a backup first (see Operations).
+After an update of the code, the script rebuilds the screens by itself when their code has changed (it keeps a fingerprint of the sources in `frontend\dist\.source-fingerprint`); `-Rebuild` forces a build anyway. The script applies database migrations on every start; take a backup first (see Operations).
 
 ### From the demo to the pilot
 

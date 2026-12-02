@@ -261,7 +261,7 @@ cd ..\frontend
 npm install
 ```
 
-Then start it as before. With Option A, `start-clinic.ps1` installs the backend packages again on its own when `requirements.txt` has changed; start it once with `.\start-clinic.ps1 -Rebuild` so the screens are built again from the new code.
+Then start it as before. With Option A, `start-clinic.ps1` installs the backend packages again on its own when `requirements.txt` has changed, and rebuilds the screens on its own when their code has changed.
 
 ### Starting Over With Fresh Demo Data
 
@@ -348,7 +348,7 @@ When you find a problem, note the account you used, the screen, what you did and
 | "running scripts is disabled on this system" | PowerShell's script policy | Double-click `start-clinic.bat`, which is allowed to run the script |
 | "DLL load failed … The filename or extension is too long" | The project sits in a very deep folder, past the Windows path limit | Move or clone the project to a short path such as `C:\Projects\hau-sync`, delete `backend\.venv` and start again |
 | `python` is not recognized | Python is not on the PATH | Reinstall Python with "Add python.exe to PATH" ticked, then open a new terminal |
-| `http://localhost:8000` shows an old version of a screen | It serves the last build, not your current code | Use `http://localhost:5173` while developing, or run `.\start-clinic.ps1 -Rebuild` |
+| `http://localhost:8000` shows an old version of a screen | It serves the last build, not your current code | Use `http://localhost:5173` while developing, or restart `start-clinic.ps1`, which rebuilds changed screens (`-Rebuild` forces it) |
 | The system signed you out | A station left untouched for an hour signs itself out | Sign in again |
 | `npm test` fails with timeouts on a busy computer | Too many tests running at once | `npx vitest run --maxWorkers=3` |
 

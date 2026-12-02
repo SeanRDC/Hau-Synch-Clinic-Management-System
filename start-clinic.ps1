@@ -2,7 +2,8 @@
 # by the stations on the clinic network. Run it from anywhere; double-click start-clinic.bat.
 #
 #   .\start-clinic.ps1            start the system
-#   .\start-clinic.ps1 -Rebuild   rebuild the screens first (after an update)
+#   .\start-clinic.ps1 -Rebuild   rebuild the screens even if they look current (an update
+#                                 that changes them is rebuilt without it)
 #   .\start-clinic.ps1 -Port 80   use another port
 
 param(
@@ -46,20 +47,59 @@ if (-not (Test-Path (Join-Path $backend '.env'))) {
     Stop-WithHelp 'backend\.env is missing. Copy backend\.env.example to backend\.env, set SECRET_KEY and DEBUG=False.'
 }
 
-# 3. The screens, built once into frontend\dist and then served by the backend.
+# 3. The screens, built into frontend\dist and served by the backend. A fingerprint of the
+#    files they are built from is kept beside them, so an update rebuilds them by itself.
+#    File contents are compared, not dates, which copying or unzipping an update can keep.
+function Get-SourceFingerprint {
+    $files = @('index.html', 'package.json', 'package-lock.json', 'vite.config.ts', 'components.json') +
+        @(Get-ChildItem $frontend -Filter 'tsconfig*.json' | ForEach-Object { $_.Name })
+    $files = @($files | ForEach-Object { Join-Path $frontend $_ } | Where-Object { Test-Path $_ })
+    foreach ($folder in 'src', 'public') {
+        $path = Join-Path $frontend $folder
+        if (Test-Path $path) { $files += @(Get-ChildItem $path -Recurse -File | ForEach-Object { $_.FullName }) }
+    }
+    $lines = $files | Sort-Object | ForEach-Object {
+        $_.Substring($frontend.Length) + ' ' + (Get-FileHash $_ -Algorithm SHA256).Hash
+    }
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($lines -join "`n"))
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '' }
+    finally { $sha.Dispose() }
+}
+
 $index = Join-Path $frontend 'dist\index.html'
-if ($Rebuild -or -not (Test-Path $index)) {
+$builtFrom = Join-Path $frontend 'dist\.source-fingerprint'
+$sources = Get-SourceFingerprint
+$isCurrent = (Test-Path $index) -and (Test-Path $builtFrom) -and
+    ((Get-Content $builtFrom -Raw).Trim() -eq $sources)
+
+if ($Rebuild -or -not $isCurrent) {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
-        Stop-WithHelp 'the screens are not built yet and Node.js is not installed to build them.'
+        if (-not (Test-Path $index)) {
+            Stop-WithHelp 'the screens are not built yet and Node.js is not installed to build them.'
+        }
+        Write-Host 'The screens may be out of date, but Node.js is not installed to rebuild them.' -ForegroundColor Yellow
+        Write-Host 'Starting with the screens already built.' -ForegroundColor Yellow
     }
-    Write-Host 'Building the screens...'
-    Push-Location $frontend
-    try {
-        if (-not (Test-Path 'node_modules')) { npm install --no-audit --no-fund }
-        npm run build
-        if ($LASTEXITCODE -ne 0) { Stop-WithHelp 'the screens could not be built.' }
+    else {
+        Write-Host $(if (Test-Path $index) { 'The screens changed since the last build. Rebuilding them...' } else { 'Building the screens...' })
+        Push-Location $frontend
+        try {
+            # The packages the screens are built with, installed again whenever the list changes.
+            $lock = Join-Path $frontend 'package-lock.json'
+            $installedLock = Join-Path $frontend 'node_modules\.installed-lock'
+            $wantedLock = if (Test-Path $lock) { (Get-FileHash $lock).Hash } else { '' }
+            if (-not (Test-Path $installedLock) -or (Get-Content $installedLock -Raw).Trim() -ne $wantedLock) {
+                npm install --no-audit --no-fund
+                if ($LASTEXITCODE -ne 0) { Stop-WithHelp 'the packages for the screens could not be installed.' }
+                Set-Content -Path $installedLock -Value $wantedLock
+            }
+            npm run build
+            if ($LASTEXITCODE -ne 0) { Stop-WithHelp 'the screens could not be built.' }
+            Set-Content -Path $builtFrom -Value $sources
+        }
+        finally { Pop-Location }
     }
-    finally { Pop-Location }
 }
 
 Set-Location $backend
